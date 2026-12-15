@@ -1,5 +1,5 @@
 # Factory Inventory Management System
-Test
+Test1
 A full-stack demo application for a Claude Code workshop — inventory management, order tracking, demand forecasting, and analytics for factory operations.
 
 ![Dashboard](docs/dashboard-screenshot.png)
