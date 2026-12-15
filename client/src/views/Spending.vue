@@ -545,7 +545,7 @@ export default {
 
 .stats-grid-finance {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 1.5rem;
   margin-bottom: 2rem;
 }
@@ -694,7 +694,7 @@ export default {
 
 .two-column-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr));
   gap: 1.75rem;
 }
 
@@ -848,5 +848,21 @@ export default {
 
 .text-right {
   text-align: right;
+}
+
+/* Phone: wide charts scroll inside their card instead of stretching the page. */
+@media (max-width: 640px) {
+  .chart-container {
+    overflow-x: auto;
+  }
+
+  .bar-chart {
+    min-width: 520px;
+  }
+
+  .chart-legend {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
 }
 </style>

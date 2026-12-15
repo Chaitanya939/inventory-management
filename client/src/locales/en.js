@@ -8,7 +8,13 @@ export default {
     restocking: 'Restocking',
     demandForecast: 'Demand Forecast',
     companyName: 'Catalyst Components',
-    subtitle: 'Inventory Management System'
+    subtitle: 'Inventory Management System',
+    collapse: 'Collapse',
+    expand: 'Expand',
+    collapseSidebar: 'Collapse sidebar',
+    expandSidebar: 'Expand sidebar',
+    openMenu: 'Open navigation menu',
+    closeMenu: 'Close navigation menu'
   },
 
   // Dashboard
@@ -348,6 +354,32 @@ export default {
     dueDate: 'Due Date',
     addTask: 'Add Task',
     noTasks: 'No tasks yet. Add your first task above!'
+  },
+
+  // Purchase Order Modal
+  purchaseOrder: {
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order',
+    sku: 'SKU',
+    itemName: 'Item',
+    orderId: 'Order',
+    shortage: 'Shortage',
+    supplier: 'Supplier',
+    supplierPlaceholder: 'Supplier name',
+    quantity: 'Quantity',
+    unitCost: 'Unit Cost (USD)',
+    expectedDelivery: 'Expected Delivery',
+    notes: 'Notes',
+    notesPlaceholder: 'Optional notes',
+    noNotes: 'None',
+    totalCost: 'Total Cost',
+    submit: 'Create Purchase Order',
+    submitting: 'Creating...',
+    poNumber: 'PO Number',
+    status: 'Status',
+    createdDate: 'Created',
+    notFound: 'No purchase order was found for this item.',
+    genericError: 'Something went wrong. Please try again.'
   },
 
   // Language

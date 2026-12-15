@@ -167,8 +167,15 @@ export default {
       }
     }
 
+    // Parse YYYY-MM-DD as a LOCAL date. new Date('2027-01-15') is UTC midnight,
+    // which renders as the previous day in timezones behind UTC.
+    const parseLocalDate = (dateString) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString)
+      return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(dateString)
+    }
+
     const formatDueDate = (dateString) => {
-      const date = new Date(dateString)
+      const date = parseLocalDate(dateString)
       const today = new Date()
       today.setHours(0, 0, 0, 0)
       const dueDate = new Date(date)
@@ -198,7 +205,7 @@ export default {
 
       const today = new Date()
       today.setHours(0, 0, 0, 0)
-      const due = new Date(dueDate)
+      const due = parseLocalDate(dueDate)
       due.setHours(0, 0, 0, 0)
 
       const diffTime = due - today

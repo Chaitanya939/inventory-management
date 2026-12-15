@@ -44,3 +44,6 @@ restock_catalog = load_json_file('restock_catalog.json')
 
 # Restocking orders submitted at runtime. In memory only, cleared on restart.
 restock_orders = []
+
+# Tasks added at runtime from the profile menu. In memory only, cleared on restart.
+tasks = []

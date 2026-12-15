@@ -3,8 +3,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
 from pydantic import BaseModel
 from datetime import datetime, timedelta
+import itertools
 import math
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, restock_catalog, restock_orders
+from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, tasks, restock_catalog, restock_orders
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -438,6 +439,125 @@ def create_restock_order(request: RestockOrderRequest):
 def get_restock_orders():
     """Get submitted restocking orders, newest first"""
     return list(reversed(restock_orders))
+
+# --- Tasks ---------------------------------------------------------------
+# Tasks added from the profile menu. In memory only, cleared on restart.
+# Field names are camelCase (dueDate) because the existing client and the
+# mock tasks in useAuth.js already use that shape.
+task_id_counter = itertools.count(1)
+purchase_order_id_counter = itertools.count(1)
+
+TASK_PRIORITIES = ("low", "medium", "high")
+
+class Task(BaseModel):
+    id: str
+    title: str
+    priority: str
+    dueDate: str
+    status: str
+
+class CreateTaskRequest(BaseModel):
+    title: str
+    priority: str = "medium"
+    dueDate: str
+
+def parse_iso_date(value: str, field: str) -> datetime:
+    """Parse YYYY-MM-DD or a full ISO timestamp, or raise a 400 naming the field."""
+    try:
+        return datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail=f"{field} must be an ISO 8601 date (YYYY-MM-DD)")
+
+def find_task(task_id: str) -> dict:
+    task = next((t for t in tasks if t["id"] == task_id), None)
+    if task is None:
+        raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+    return task
+
+@app.get("/api/tasks", response_model=List[Task])
+def get_tasks():
+    """Get tasks, newest first (the client prepends new tasks the same way)"""
+    return list(reversed(tasks))
+
+@app.post("/api/tasks", response_model=Task, status_code=201)
+def create_task(request: CreateTaskRequest):
+    """Create a pending task"""
+    title = request.title.strip()
+    if not title:
+        raise HTTPException(status_code=400, detail="title must not be empty")
+    priority = request.priority.lower()
+    if priority not in TASK_PRIORITIES:
+        raise HTTPException(status_code=400, detail=f"priority must be one of {', '.join(TASK_PRIORITIES)}")
+    parse_iso_date(request.dueDate, "dueDate")
+
+    # Ids come from a monotonic counter, not len(tasks), so deleting a task
+    # can never cause a later task to reuse an existing id.
+    task = {
+        "id": f"task-{next(task_id_counter):04d}",
+        "title": title,
+        "priority": priority,
+        "dueDate": request.dueDate,
+        "status": "pending",
+    }
+    tasks.append(task)
+    return task
+
+@app.patch("/api/tasks/{task_id}", response_model=Task)
+def toggle_task(task_id: str):
+    """Flip a task between pending and completed"""
+    task = find_task(task_id)
+    task["status"] = "completed" if task["status"] == "pending" else "pending"
+    return task
+
+@app.delete("/api/tasks/{task_id}")
+def delete_task(task_id: str):
+    """Delete a task"""
+    task = find_task(task_id)
+    tasks.remove(task)
+    return {"message": f"Task {task_id} deleted"}
+
+# --- Purchase orders -------------------------------------------------------
+# A purchase order covers one backlog (inventory shortage) item. Models are
+# defined above; orders live in memory and are cleared on restart.
+
+@app.post("/api/purchase-orders", response_model=PurchaseOrder, status_code=201)
+def create_purchase_order(request: CreatePurchaseOrderRequest):
+    """Create a purchase order for a backlog item"""
+    if not any(item["id"] == request.backlog_item_id for item in backlog_items):
+        raise HTTPException(status_code=404, detail=f"Backlog item {request.backlog_item_id} not found")
+    # One PO per backlog item: GET /api/purchase-orders/{backlog_item_id} and the
+    # has_purchase_order flag on /api/backlog both assume there is at most one.
+    if any(po["backlog_item_id"] == request.backlog_item_id for po in purchase_orders):
+        raise HTTPException(status_code=409, detail=f"Backlog item {request.backlog_item_id} already has a purchase order")
+    if not request.supplier_name.strip():
+        raise HTTPException(status_code=400, detail="supplier_name must not be empty")
+    if request.quantity <= 0:
+        raise HTTPException(status_code=400, detail="quantity must be greater than 0")
+    if request.unit_cost < 0:
+        raise HTTPException(status_code=400, detail="unit_cost must not be negative")
+    parse_iso_date(request.expected_delivery_date, "expected_delivery_date")
+
+    purchase_order = {
+        "id": f"PO-{next(purchase_order_id_counter):04d}",
+        "backlog_item_id": request.backlog_item_id,
+        "supplier_name": request.supplier_name.strip(),
+        "quantity": request.quantity,
+        "unit_cost": request.unit_cost,
+        "expected_delivery_date": request.expected_delivery_date,
+        "status": "Submitted",
+        "created_date": datetime.now().strftime("%Y-%m-%d"),
+        "notes": request.notes,
+    }
+    purchase_orders.append(purchase_order)
+    return purchase_order
+
+@app.get("/api/purchase-orders/{backlog_item_id}", response_model=PurchaseOrder)
+def get_purchase_order_by_backlog_item(backlog_item_id: str):
+    """Get the purchase order raised for a backlog item"""
+    purchase_order = next((po for po in purchase_orders if po["backlog_item_id"] == backlog_item_id), None)
+    if purchase_order is None:
+        raise HTTPException(status_code=404, detail=f"No purchase order for backlog item {backlog_item_id}")
+    return purchase_order
 
 if __name__ == "__main__":
     import uvicorn

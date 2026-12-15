@@ -210,7 +210,7 @@
                   </td>
                   <td>
                     <button
-                      v-if="!item.purchase_order_id"
+                      v-if="!item.has_purchase_order && !item.purchase_order_id"
                       @click.stop="openPOModal(item)"
                       class="po-button create"
                     >
@@ -304,12 +304,14 @@ import { useI18n } from '../composables/useI18n'
 import { formatCurrency } from '../utils/currency'
 import ProductDetailModal from '../components/ProductDetailModal.vue'
 import BacklogDetailModal from '../components/BacklogDetailModal.vue'
+import PurchaseOrderModal from '../components/PurchaseOrderModal.vue'
 
 export default {
   name: 'Dashboard',
   components: {
     ProductDetailModal,
     BacklogDetailModal,
+    PurchaseOrderModal,
   },
   setup() {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
@@ -667,6 +669,7 @@ export default {
       const item = allBacklogItems.value.find(b => b.id === poData.backlog_item_id)
       if (item) {
         item.purchase_order_id = poData.id
+        item.has_purchase_order = true
         item.purchase_order = poData
       }
       showPOModal.value = false
@@ -731,7 +734,7 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-5);
 }
 
 .header-meta {
@@ -740,7 +743,7 @@ export default {
 }
 
 .kpi-section {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-5);
 }
 
 .section-title {
@@ -749,20 +752,32 @@ export default {
   color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-3);
 }
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
+  /* 170px min: five cards fit on one row from ~1280px with the sidebar expanded. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--space-4);
 }
 
+/* Flex column + margin-top:auto on the progress bar keeps all bars on one baseline
+   even when a goal line wraps to two lines in a narrower card. */
 .kpi-card {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.kpi-card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
 }
 
 .kpi-header {
@@ -792,6 +807,7 @@ export default {
 }
 
 .kpi-progress-bar {
+  margin-top: auto;
   width: 100%;
   height: 6px;
   background: #f1f5f9;
@@ -812,9 +828,15 @@ export default {
 
 .charts-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.25rem;
-  margin-bottom: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+/* Cards in the grid own their spacing via the grid gap, and stretch to equal row height. */
+.charts-grid > .card {
+  margin-bottom: 0;
+  min-width: 0;
 }
 
 .chart-card.full-width {
@@ -860,7 +882,8 @@ export default {
 /* Order Health Dashboard Styles */
 .order-health-container {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* 220px min keeps chart and metrics side by side in a half-width card, stacking only when truly narrow */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 1.5rem;
   align-items: center;
   padding: 1rem;
@@ -975,6 +998,18 @@ export default {
   flex-shrink: 0;
 }
 
+@media (max-width: 640px) {
+  .h-bar-label {
+    width: 88px;
+    min-width: 88px;
+    font-size: 0.75rem;
+  }
+
+  .h-bar-item {
+    gap: 0.5rem;
+  }
+}
+
 .h-bar-container {
   flex: 1;
   height: 32px;
@@ -988,7 +1023,9 @@ export default {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-right: 0.75rem;
+  padding: 0 0.75rem;
+  /* Short bars must still fit the value label, e.g. "$30.3K". */
+  min-width: max-content;
   transition: width 0.6s ease;
 }
 

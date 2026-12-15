@@ -2,6 +2,10 @@
   <div class="language-switcher">
     <button
       class="language-button"
+      :aria-label="localeName"
+      :title="localeName"
+      aria-haspopup="menu"
+      :aria-expanded="isDropdownOpen"
       @click="toggleDropdown"
       @blur="handleBlur"
     >
