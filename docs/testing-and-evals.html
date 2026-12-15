@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing and Evals - Inventory Management</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --card:#fff;
+          --green:#15803d; --green-bg:#dcfce7; --blue:#1d4ed8; --blue-bg:#dbeafe;
+          --yellow:#a16207; --yellow-bg:#fef9c3; --red:#b91c1c; --red-bg:#fee2e2; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:1180px; margin:0 auto; padding:40px 24px 80px; }
+  h1 { font-size:28px; margin:0 0 6px; }
+  h2 { font-size:20px; margin:44px 0 6px; }
+  h3 { font-size:15px; margin:0 0 4px; }
+  p.lead { color:var(--muted); margin:0 0 24px; max-width:860px; }
+  p { max-width:860px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); margin:16px 0; }
+  .kpi b { display:block; font-size:26px; }
+  .kpi span { color:var(--muted); font-size:13px; }
+  .table-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:var(--card); }
+  table { border-collapse:collapse; width:100%; min-width:860px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; font-size:13.5px; }
+  th { background:#f1f5f9; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; position:sticky; top:0; }
+  tr:last-child td { border-bottom:0; }
+  td.num { white-space:nowrap; color:var(--muted); }
+  .pill { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .pass { background:var(--green-bg); color:var(--green); }
+  .fixed { background:var(--blue-bg); color:var(--blue); }
+  .partial { background:var(--yellow-bg); color:var(--yellow); }
+  .open { background:var(--red-bg); color:var(--red); }
+  .filters { margin:10px 0 12px; display:flex; gap:8px; flex-wrap:wrap; }
+  .filters button { border:1px solid var(--line); background:#fff; padding:5px 12px; border-radius:999px; cursor:pointer; font:inherit; font-size:13px; color:var(--ink); }
+  .filters button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .compare td:first-child { font-weight:600; width:190px; }
+  .note { border-left:3px solid var(--yellow); background:var(--yellow-bg); padding:10px 14px; border-radius:0 8px 8px 0; max-width:860px; }
+  code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12.5px; }
+  footer { margin-top:48px; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Testing and Evals</h1>
+<p class="lead">What an eval is, how it differs from the tests a QA team already writes, and an honest record of what was verified on this project, commit by commit. Outcomes are what was actually observed; anything not observed is marked as such.</p>
+
+<div class="grid">
+  <div class="card kpi"><b>111</b><span>automated backend tests, all passing (pytest + FastAPI TestClient)</span></div>
+  <div class="card kpi"><b>0</b><span>frontend unit or component tests (the repo has none)</span></div>
+  <div class="card kpi"><b>0</b><span>formal graded evals run (no assertions graded against a baseline)</span></div>
+  <div class="card kpi"><b>11</b><span>defect entries found while testing, 7 fixed, 4 still open (section 5; the Reports entry bundles several)</span></div>
+</div>
+
+<h2>1. What is an eval?</h2>
+<p>An <b>eval</b> is a repeatable test set for a system whose output is not fully deterministic, typically an LLM, an agent or a prompt-driven skill. Each case has an input (a realistic prompt plus any files), a description of a good result, and one or more <b>graders</b> that decide pass or fail. You run the whole set, read the pass rate, change the system, and run it again to see whether things improved or regressed.</p>
+<p>If you come from QA, treat it as regression testing for behaviour that can vary run to run. The vocabulary maps closely:</p>
+
+<div class="table-wrap"><table class="compare">
+  <thead><tr><th>Concept</th><th>Classic QA test</th><th>Eval</th></tr></thead>
+  <tbody>
+    <tr><td>Unit under test</td><td>Function, endpoint, screen</td><td>A model, agent or skill (prompt + instructions + tools)</td></tr>
+    <tr><td>Test case</td><td>Steps, input data</td><td>A realistic prompt, optional input files</td></tr>
+    <tr><td>Expected result</td><td>Exact value or state</td><td>Assertions about the result ("report cites path:line evidence", "no files were edited")</td></tr>
+    <tr><td>Oracle / grader</td><td>Assert statement, human tester</td><td>Code check, human review, or another model acting as judge</td></tr>
+    <tr><td>Determinism</td><td>Same input, same output</td><td>Output varies, so repeat runs and report a pass rate, not one result</td></tr>
+    <tr><td>Baseline</td><td>Previous release</td><td>Same prompt without the skill, or with the old version of it</td></tr>
+    <tr><td>Metric</td><td>Pass or fail count, coverage</td><td>Pass rate, variance across runs, tokens and time cost</td></tr>
+    <tr><td>Typical defects found</td><td>Wrong value, crash, layout break</td><td>Skipped steps, hallucinated evidence, over-editing, regression after a prompt change</td></tr>
+  </tbody>
+</table></div>
+
+<p style="margin-top:14px"><b>Where this project stands.</b> The application itself is ordinary software, so classic tests are the right tool and that is what exists (sections 2 and 3). Evals only apply to the two Claude skills written here (<code>vue-saas-redesign</code>, <code>vue-component-audit</code>). Those have not been through a graded eval loop (section 4).</p>
+
+<h2>2. Automated backend tests, by file</h2>
+<p class="lead">Run with <code>cd server &amp;&amp; uv run --with pytest --with httpx pytest ../tests/backend -q</code>. Last run: 111 passed, 1 deprecation warning from the test client library.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>File</th><th>Tests</th><th>Expectation</th><th>Outcome</th></tr></thead>
+  <tbody>
+    <tr><td><code>test_inventory.py</code></td><td class="num">10</td><td>Inventory list, warehouse and category filters, field types and ranges, single item and 404.</td><td><span class="pill pass">Pass</span></td></tr>
+    <tr><td><code>test_dashboard.py</code></td><td class="num">13</td><td>Summary figures match the raw orders (pending count, revenue), filters apply, structure is stable.</td><td><span class="pill pass">Pass</span></td></tr>
+    <tr><td><code>test_misc_endpoints.py</code></td><td class="num">17</td><td>Demand, backlog and spending endpoints return the documented structure and valid values.</td><td><span class="pill pass">Pass</span></td></tr>
+    <tr><td><code>test_restocking.py</code></td><td class="num">18</td><td>Restocking recommendations respect the budget, orders are recorded with a delivery lead time, bad input is rejected.</td><td><span class="pill pass">Pass</span></td></tr>
+    <tr><td><code>test_tasks.py</code></td><td class="num">16</td><td>Create, list (newest first), update and delete tasks; camel-case <code>dueDate</code>; 400 on invalid input; 404 on unknown id.</td><td><span class="pill pass">Pass</span></td></tr>
+    <tr><td><code>test_purchase_orders.py</code></td><td class="num">16</td><td>201 on create; 404 for an unknown backlog item; 409 on a duplicate; 400 on bad input; <code>has_purchase_order</code> flag set on <code>/api/backlog</code>.</td><td><span class="pill pass">Pass</span></td></tr>
+    <tr><td><code>test_reports.py</code> (new, uncommitted)</td><td class="num">21</td><td>Quarterly and monthly report endpoints: structure, sort order, totals equal <code>/api/orders</code>, fulfillment rate arithmetic, each filter alone and combined, <code>all</code> equals no filter, empty result is <code>[]</code> not an error, both endpoints agree.</td><td><span class="pill pass">Pass</span> (these endpoints had no tests before today)</td></tr>
+  </tbody>
+</table></div>
+
+<h2>3. Tested across commits and interactions</h2>
+<p class="lead">Chronological. "Manual" means driven through a real browser with Playwright. Filter by status below.</p>
+
+<div class="filters" id="filters">
+  <button class="on" data-f="all">All</button>
+  <button data-f="pass">Pass</button>
+  <button data-f="fixed">Fixed after testing</button>
+  <button data-f="partial">Partly verified</button>
+  <button data-f="open">Open</button>
+</div>
+
+<div class="table-wrap"><table id="main">
+  <thead><tr><th>#</th><th>Commit / interaction</th><th>What was tested and how</th><th>Expectation</th><th>Outcome</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr data-s="pass"><td class="num">1</td><td>Environment setup</td><td>Installed dependencies, started both dev servers, opened them (manual).</td><td>Frontend on :3000 and API on :8001 both respond.</td><td>Both servers ran and loaded in the browser.</td><td><span class="pill pass">Pass</span></td></tr>
+    <tr data-s="partial"><td class="num">2</td><td>Architecture page <code>docs/architecture.html</code></td><td>Opened in a browser to look at it.</td><td>Page renders with system architecture, stack and data flow.</td><td>Rendered. No automated check, and content accuracy was reviewed by reading only.</td><td><span class="pill partial">Partial</span></td></tr>
+    <tr data-s="pass"><td class="num">3</td><td>Restocking tab, <code>55132ed</code> (PRs #1, #2)</td><td>pytest for the restocking API (18 tests); manual use of the budget slider and Place Order; check of the Submitted Orders section in the Orders tab. Prompted by your concern that Place Order can affect finance and other tabs.</td><td>Recommendations stay within budget; a placed order appears under Orders with a delivery lead time; other tabs stay consistent.</td><td>Backend tests pass and the flow worked in the browser. I did not keep a written per-tab cross-check record, so treat the cross-tab part as lightly verified.</td><td><span class="pill pass">Pass</span></td></tr>
+    <tr data-s="fixed"><td class="num">4</td><td>SaaS redesign, <code>a75337c</code></td><td>Manual at widths 390 to 1422: nav click on all 7 routes; sidebar collapse persisting across reload; mobile drawer open/close, scroll lock and Escape; language menu; keyboard focus order and focus ring; Japanese strings; KPI cards on one row; console check.</td><td>No horizontal overflow at 390; sidebar state persists; drawer behaves; focus visible; clean console.</td><td>Your first look found the layout was not responsive; fixed with a three-tier layout. The Restocking tiles overflowed in the narrow rail; fixed with container queries (2x2 expanded, 4 across on the rail). After that all listed checks passed.</td><td><span class="pill fixed">Fixed</span></td></tr>
+    <tr data-s="fixed"><td class="num">5</td><td>Playwright run requested before commit</td><td>Walked each main tab and screenshotted the dashboard.</td><td>Every page loads with no console errors.</td><td>Found 3 console defects: <code>/api/tasks</code> returned 404 (route missing), <code>PurchaseOrderModal</code> did not exist, and Reports logged debug output. All three were addressed in the next commit.</td><td><span class="pill fixed">Fixed</span></td></tr>
+    <tr data-s="pass"><td class="num">6</td><td>Tasks and purchase-order API, <code>2146099</code> (PR #3)</td><td>32 new pytest cases (16 tasks, 16 purchase orders); Playwright of the Tasks and PO flows; <code>npm run build</code>.</td><td>CRUD and error codes as in section 2; modal creates a PO and the backlog row flips to "View PO".</td><td>90 tests passed at that point; build succeeded; both flows worked in the browser.</td><td><span class="pill pass">Pass</span></td></tr>
+    <tr data-s="open"><td class="num">7</td><td>PR #3 follow-ups</td><td>Items I listed as unchecked at the end of that work.</td><td>PO modal error states, true 390px modal width, translated nav "Reports" and "Create PO / View PO" labels, Escape closing menus in the drawer.</td><td>Not tested or known to be hard-coded English.</td><td><span class="pill open">Open</span></td></tr>
+    <tr data-s="partial"><td class="num">8</td><td>Skill <code>vue-saas-redesign</code> (<code>7dacccc</code>, pushed, no PR)</td><td>The skill's output was exercised by performing the redesign itself (row 4). No separate eval of the skill.</td><td>A fresh agent following the skill would produce a comparable sidebar layout.</td><td>Not measured. No with-skill versus without-skill comparison exists.</td><td><span class="pill partial">Partial</span></td></tr>
+    <tr data-s="partial"><td class="num">9</td><td>Skill <code>vue-component-audit</code> (uncommitted)</td><td>One real test run on this repo, read by hand. Chosen in scoping: report only, read-and-reason, four concern areas.</td><td>Read-only, evidence as <code>path:line</code>, findings are real, a ranked report.</td><td>The report found genuine bugs, and I confirmed some of them live. It was a single run with no assertions and no baseline, so no pass rate. Feedback from the run (impact field, extra checks, grep patterns) is not yet applied.</td><td><span class="pill partial">Partial</span></td></tr>
+    <tr data-s="open"><td class="num">10</td><td>"Discover the bugs"</td><td>Code read plus live reproduction where practical.</td><td>A list of real defects with evidence.</td><td>7 findings: 2 reproduced live (Inventory JPY, Windows file encoding), others confirmed by reading only; none fixed yet (section 5).</td><td><span class="pill open">Open</span></td></tr>
+    <tr data-s="fixed"><td class="num">11</td><td>Reports page fix (uncommitted, branch <code>fix-reports-page</code>)</td><td>Backend: 21 new pytest cases plus live curl against the restarted server. Frontend: manual Playwright at innerWidth 1422 (me) and 1580 and 433 (the Vue agent): English, Japanese, Tokyo filter, a four-filter combination with no orders, reset, console, <code>npm run build</code>.</td><td>Filters change report numbers and match the API; page and nav translate to Japanese; amounts convert to yen; negatives and averages format correctly; empty state shows; console clean.</td><td>All met. Tokyo Q1 shows 22 orders and 90.9%, equal to the API. English total revenue $31,166,853 and average $2,597,238 (was truncated before). Japanese values converted, month labels read 2025年1月. Empty state shown for the no-match filter. Console showed only Vite debug lines; a 404 for <code>favicon.ico</code> is unrelated. Not verified: the error state and the stale-response guard under a real race (the backend was not stopped to force an error).</td><td><span class="pill fixed">Fixed</span></td></tr>
+  </tbody>
+</table></div>
+
+<h2>4. What a real eval would look like here</h2>
+<div class="note">None of the skills has a graded eval. The closest thing was the single <code>vue-component-audit</code> run in row 9. The table below is a proposal, not a record of work done.</div>
+<div class="table-wrap" style="margin-top:14px"><table>
+  <thead><tr><th>Case (prompt)</th><th>Assertion (grader)</th><th>Grader type</th><th>Baseline</th></tr></thead>
+  <tbody>
+    <tr><td>"Audit the components in <code>client/src/views</code>"</td><td>Every finding cites a real <code>path:line</code> that exists</td><td>Code (script checks the paths)</td><td>Same prompt, no skill</td></tr>
+    <tr><td>Same prompt</td><td>No file in the repo is modified (git status clean)</td><td>Code</td><td>Same prompt, no skill</td></tr>
+    <tr><td>Same prompt</td><td>Report names the duplicated <code>formatDate</code> and finds at least the known index-key issues</td><td>Code or human</td><td>Same prompt, no skill</td></tr>
+    <tr><td>"Redesign this Vue app with a left sidebar"</td><td>No horizontal overflow at 390px; sidebar present; no emojis in UI</td><td>Playwright script</td><td>Same prompt, no skill</td></tr>
+    <tr><td>Each case, 3 runs</td><td>Pass rate and spread across runs</td><td>Aggregate</td><td>Old skill version after each edit</td></tr>
+  </tbody>
+</table></div>
+
+<h2>5. Defects found by testing</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Defect</th><th>Where</th><th>Found by</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>Page not responsive, odd viewport</td><td>Redesign</td><td>Your manual look</td><td><span class="pill fixed">Fixed</span></td></tr>
+    <tr><td>Restocking tiles overflow the narrow rail</td><td>Redesign</td><td>Playwright at narrow width</td><td><span class="pill fixed">Fixed</span></td></tr>
+    <tr><td>Missing <code>/api/tasks</code> route (404)</td><td>Backend</td><td>Playwright console</td><td><span class="pill fixed">Fixed</span></td></tr>
+    <tr><td>Missing <code>PurchaseOrderModal</code></td><td>Frontend</td><td>Playwright console</td><td><span class="pill fixed">Fixed</span></td></tr>
+    <tr><td>Reports page: untranslated, ignored the filter bar (frontend and backend), hard-coded API URLs and "$", broken negative and rounded formatting, index keys, O(n&sup2;) bar heights, no empty state, misleading "YTD" labels, wrong month-over-month base</td><td>Reports.vue, main.py</td><td>Your report plus code reading</td><td><span class="pill fixed">Fixed</span> (uncommitted)</td></tr>
+    <tr><td>Sidebar "Reports" label hard-coded English</td><td>AppSidebar.vue</td><td>Vue agent noticed; confirmed in Japanese mode</td><td><span class="pill fixed">Fixed</span> (uncommitted)</td></tr>
+    <tr><td><code>&lt;html lang&gt;</code> is fixed to <code>en</code> and never follows the language menu, so the browser offers to translate the Japanese UI and screen readers get the wrong language</td><td>client/index.html</td><td>Seen when the browser machine-translated the page during my check</td><td><span class="pill open">Open</span></td></tr>
+    <tr><td>Reports debug <code>console.log</code> spam</td><td>Reports.vue</td><td>Playwright console, grep</td><td><span class="pill fixed">Fixed</span></td></tr>
+    <tr><td>Inventory shows raw USD numbers with a yen sign (PCB-001 $24.99 shown as ¥24.99); likely also in three detail modals (not verified)</td><td>Inventory.vue</td><td>Reproduced live</td><td><span class="pill open">Open</span></td></tr>
+    <tr><td>Product name <code>Dual Output Â±15V Power Supply</code> garbled: file opened without UTF-8 on Windows</td><td>mock_data.py</td><td>Reproduced via API bytes</td><td><span class="pill open">Open</span></td></tr>
+    <tr><td>Error state never cleared on reload, and stale responses can overwrite newer filter choices</td><td>Most views</td><td>Code reading only; not reproduced in the browser</td><td><span class="pill open">Open</span></td></tr>
+  </tbody>
+</table></div>
+
+<h2>6. Gaps a QA reviewer would flag</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Gap</th><th>Risk</th></tr></thead>
+  <tbody>
+    <tr><td>No frontend automated tests; all UI verification is manual Playwright and is not repeatable in CI</td><td>Regressions in layout, i18n and filters go unnoticed</td></tr>
+    <tr><td>Backend tests run against in-memory state shared across the session</td><td>Order of test execution could matter for create/delete tests</td></tr>
+    <tr><td>Japanese copy has not been reviewed by a native speaker</td><td>Wording errors in the UI</td></tr>
+    <tr><td>Cross-browser and real-device coverage: only the Playwright browser, with a scaled viewport (requested 1280 gave about 1422 wide)</td><td>Safari and mobile-specific issues are untested</td></tr>
+    <tr><td>No accessibility audit beyond keyboard focus order and focus ring</td><td>Contrast, screen reader labels unknown</td></tr>
+    <tr><td>No performance or load testing</td><td>Not applicable for a demo with mock data, but unmeasured</td></tr>
+  </tbody>
+</table></div>
+
+<footer>Generated from the working session. Source of the backend numbers: last pytest run (111 passed). UI results are manual Playwright observations, not recorded test artefacts.</footer>
+</main>
+
+<script>
+  // Status filter for the commit/interaction table.
+  document.getElementById('filters').addEventListener('click', function (e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === btn); });
+    var f = btn.dataset.f;
+    document.querySelectorAll('#main tbody tr').forEach(function (tr) {
+      tr.style.display = (f === 'all' || tr.dataset.s === f) ? '' : 'none';
+    });
+  });
+</script>
+</body>
+</html>
