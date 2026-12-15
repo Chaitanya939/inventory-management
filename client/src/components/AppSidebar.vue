@@ -83,7 +83,6 @@ const { t } = useI18n()
 
 const initial = computed(() => (t('nav.companyName') || 'C').charAt(0).toUpperCase())
 
-// "Reports" has no i18n key in the app, so the label stays a literal like the old top nav.
 const items = computed(() => [
   { to: '/', label: t('nav.overview'), icon: 'M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z' },
   { to: '/inventory', label: t('nav.inventory'), icon: 'M21 8l-9-5-9 5 9 5 9-5z M3 8v8l9 5 9-5V8' },
@@ -91,7 +90,7 @@ const items = computed(() => [
   { to: '/restocking', label: t('nav.restocking'), icon: 'M21 12a9 9 0 1 1-3-6.7 M21 4v5h-5' },
   { to: '/spending', label: t('nav.finance'), icon: 'M3 7h18v12H3z M3 7l2-3h14l2 3 M16 13h2' },
   { to: '/demand', label: t('nav.demandForecast'), icon: 'M3 17l6-6 4 4 8-8 M15 7h6v6' },
-  { to: '/reports', label: 'Reports', icon: 'M7 3h8l4 4v14H7z M15 3v4h4 M10 12h6 M10 16h6' }
+  { to: '/reports', label: t('nav.reports'), icon: 'M7 3h8l4 4v14H7z M15 3v4h4 M10 12h6 M10 16h6' }
 ])
 </script>
 
