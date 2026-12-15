@@ -8,7 +8,13 @@ export default {
     restocking: '補充発注',
     demandForecast: '需要予測',
     companyName: '触媒コンポーネンツ',
-    subtitle: '在庫管理システム'
+    subtitle: '在庫管理システム',
+    collapse: '折りたたむ',
+    expand: '展開',
+    collapseSidebar: 'サイドバーを折りたたむ',
+    expandSidebar: 'サイドバーを展開',
+    openMenu: 'ナビゲーションメニューを開く',
+    closeMenu: 'ナビゲーションメニューを閉じる'
   },
 
   // Dashboard
@@ -348,6 +354,32 @@ export default {
     dueDate: '期限',
     addTask: 'タスクを追加',
     noTasks: 'タスクがありません。上記からタスクを追加してください！'
+  },
+
+  // Purchase Order Modal
+  purchaseOrder: {
+    createTitle: '発注書の作成',
+    viewTitle: '発注書',
+    sku: 'SKU',
+    itemName: '品目',
+    orderId: '注文番号',
+    shortage: '不足数',
+    supplier: '仕入先',
+    supplierPlaceholder: '仕入先名',
+    quantity: '数量',
+    unitCost: '単価 (USD)',
+    expectedDelivery: '納品予定日',
+    notes: '備考',
+    notesPlaceholder: '備考（任意）',
+    noNotes: 'なし',
+    totalCost: '合計金額',
+    submit: '発注書を作成',
+    submitting: '作成中...',
+    poNumber: '発注書番号',
+    status: 'ステータス',
+    createdDate: '作成日',
+    notFound: 'この品目の発注書が見つかりません。',
+    genericError: 'エラーが発生しました。もう一度お試しください。'
   },
 
   // Language

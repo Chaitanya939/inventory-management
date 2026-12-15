@@ -28,6 +28,7 @@
         </div>
       </div>
 
+      <div class="stats-wrap">
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-label">{{ t('restocking.budget') }}</div>
@@ -45,6 +46,7 @@
           <div class="stat-label">{{ t('restocking.leadTime') }}</div>
           <div class="stat-value">{{ t('restocking.days', { count: leadTimeDays }) }}</div>
         </div>
+      </div>
       </div>
 
       <div v-if="orderSuccess" class="notice notice-success">{{ orderSuccess }}</div>
@@ -229,6 +231,31 @@ export default {
 </script>
 
 <style scoped>
+/*
+  The four summary tiles must never wrap 3+1. Size the grid from the container
+  width (not the viewport) so it adapts to the sidebar state: 4 across when
+  there is room, otherwise 2x2, and a single column on phone-width containers.
+*/
+.stats-wrap {
+  container-type: inline-size;
+}
+
+.stats-wrap .stats-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@container (max-width: 760px) {
+  .stats-wrap .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 480px) {
+  .stats-wrap .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .slider-header {
   display: flex;
   justify-content: space-between;
