@@ -1,0 +1,11 @@
+[
+  { "sku": "WDG-001", "warehouse": "London",        "quantity_on_hand": 275, "unit_cost": 42.50 },
+  { "sku": "BRG-102", "warehouse": "Tokyo",         "quantity_on_hand": 90,  "unit_cost": 63.20 },
+  { "sku": "GSK-203", "warehouse": "San Francisco", "quantity_on_hand": 340, "unit_cost": 8.75 },
+  { "sku": "MTR-304", "warehouse": "Tokyo",         "quantity_on_hand": 35,  "unit_cost": 410.00 },
+  { "sku": "FLT-405", "warehouse": "London",        "quantity_on_hand": 850, "unit_cost": 21.40 },
+  { "sku": "VLV-506", "warehouse": "Tokyo",         "quantity_on_hand": 100, "unit_cost": 96.00 },
+  { "sku": "PSU-501", "warehouse": "San Francisco", "quantity_on_hand": 420, "unit_cost": 18.99 },
+  { "sku": "SNR-420", "warehouse": "San Francisco", "quantity_on_hand": 60,  "unit_cost": 38.50 },
+  { "sku": "CTL-330", "warehouse": "London",        "quantity_on_hand": 30,  "unit_cost": 115.00 }
+]

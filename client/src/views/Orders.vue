@@ -75,6 +75,58 @@
         </div>
       </div>
     </div>
+
+    <div class="card submitted-section">
+      <div class="card-header">
+        <h3 class="card-title">{{ t('orders.submittedOrders') }} ({{ restockOrders.length }})</h3>
+      </div>
+      <div v-if="restockLoading" class="loading">{{ t('common.loading') }}</div>
+      <div v-else-if="restockError" class="error">{{ restockError }}</div>
+      <div v-else-if="restockOrders.length === 0" class="empty-state">{{ t('orders.noSubmitted') }}</div>
+      <div v-else class="table-container">
+        <table class="submitted-table">
+          <thead>
+            <tr>
+              <th>{{ t('orders.submittedTable.orderId') }}</th>
+              <th>{{ t('orders.submittedTable.submitted') }}</th>
+              <th>{{ t('orders.submittedTable.items') }}</th>
+              <th>{{ t('orders.submittedTable.totalCost') }}</th>
+              <th>{{ t('orders.submittedTable.status') }}</th>
+              <th>{{ t('orders.submittedTable.leadTime') }}</th>
+              <th>{{ t('orders.submittedTable.expectedDelivery') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="order in restockOrders" :key="order.id">
+              <tr>
+                <td><strong>{{ order.id }}</strong></td>
+                <td>{{ formatDate(order.submitted_at) }}</td>
+                <td>
+                  <button type="button" class="toggle-items" @click="toggleRestockOrder(order.id)">
+                    {{ expandedRestock[order.id] ? '-' : '+' }} {{ t('orders.itemsCount', { count: order.items.length }) }}
+                  </button>
+                </td>
+                <td><strong>{{ formatMoney(order.total_cost) }}</strong></td>
+                <td>
+                  <span class="badge info">{{ order.status }}</span>
+                </td>
+                <td class="lead-time">{{ t('restocking.days', { count: order.lead_time_days }) }}</td>
+                <td>{{ formatDate(order.expected_delivery) }}</td>
+              </tr>
+              <tr v-if="expandedRestock[order.id]" class="line-items-row">
+                <td colspan="7">
+                  <div v-for="line in order.items" :key="line.sku + '|' + line.warehouse" class="line-item">
+                    <span class="line-sku">{{ line.sku }}</span>
+                    <span class="line-name">{{ translateProductName(line.name) }}</span>
+                    <span class="line-meta">{{ t('orders.quantity') }}: {{ line.quantity }} @ {{ formatMoney(line.unit_cost) }} = {{ formatMoney(line.line_total) }}</span>
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -83,6 +135,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrency } from '../utils/currency'
 
 export default {
   name: 'Orders',
@@ -95,6 +148,30 @@ export default {
     const loading = ref(true)
     const error = ref(null)
     const orders = ref([])
+
+    // Submitted restocking orders (not affected by the filter bar)
+    const restockOrders = ref([])
+    const restockLoading = ref(true)
+    const restockError = ref(null)
+    const expandedRestock = ref({})
+
+    const formatMoney = (amount) => formatCurrency(Number(amount) || 0, currentCurrency.value)
+
+    const toggleRestockOrder = (id) => {
+      expandedRestock.value = { ...expandedRestock.value, [id]: !expandedRestock.value[id] }
+    }
+
+    const loadRestockOrders = async () => {
+      try {
+        restockLoading.value = true
+        restockError.value = null
+        restockOrders.value = await api.getRestockOrders()
+      } catch (err) {
+        restockError.value = t('orders.submittedLoadFailed') + ': ' + err.message
+      } finally {
+        restockLoading.value = false
+      }
+    }
 
     // Use shared filters
     const {
@@ -146,14 +223,19 @@ export default {
     const formatDate = (dateString) => {
       const { currentLocale } = useI18n()
       const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      return new Date(dateString).toLocaleDateString(locale, {
+      const parsed = new Date(dateString)
+      if (isNaN(parsed.getTime())) return '-'
+      return parsed.toLocaleDateString(locale, {
         year: 'numeric',
         month: 'short',
         day: 'numeric'
       })
     }
 
-    onMounted(loadOrders)
+    onMounted(() => {
+      loadOrders()
+      loadRestockOrders()
+    })
 
     return {
       t,
@@ -164,6 +246,12 @@ export default {
       getOrderStatusClass,
       formatDate,
       currencySymbol,
+      restockOrders,
+      restockLoading,
+      restockError,
+      expandedRestock,
+      toggleRestockOrder,
+      formatMoney,
       translateProductName,
       translateCustomerName
     }
@@ -275,5 +363,68 @@ export default {
 .item-meta {
   font-size: 0.813rem;
   color: #64748b;
+}
+
+/* Submitted restocking orders */
+.submitted-section {
+  margin-top: 1.25rem;
+}
+
+.submitted-table {
+  width: 100%;
+}
+
+.lead-time {
+  font-weight: 700;
+  color: #0f172a;
+  font-size: 1rem;
+}
+
+.toggle-items {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #3b82f6;
+  font-weight: 500;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.toggle-items:hover {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+.line-items-row td {
+  background: #f8fafc;
+}
+
+.line-item {
+  display: flex;
+  gap: 1rem;
+  padding: 0.375rem 0;
+  font-size: 0.875rem;
+}
+
+.line-sku {
+  font-weight: 600;
+  color: #0f172a;
+  min-width: 90px;
+}
+
+.line-name {
+  flex: 1;
+  color: #0f172a;
+}
+
+.line-meta {
+  color: #64748b;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  color: #64748b;
+  font-size: 0.938rem;
 }
 </style>
